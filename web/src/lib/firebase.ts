@@ -7,7 +7,7 @@ import {
   persistentMultipleTabManager,
 } from 'firebase/firestore';
 import { getRemoteConfig } from 'firebase/remote-config';
-import { initializeAppCheck, CustomProvider, ReCaptchaV3Provider } from 'firebase/app-check';
+import { initializeAppCheck, CustomProvider, ReCaptchaEnterpriseProvider } from 'firebase/app-check';
 import { getAI, GoogleAIBackend } from 'firebase/ai';
 
 const firebaseConfig = {
@@ -25,8 +25,8 @@ export const isFirebaseConfigured = Boolean(
     import.meta.env.VITE_FIREBASE_API_KEY !== 'your_api_key_here'
 );
 
-// Enable debug token for local development when configured
-if (typeof window !== 'undefined' && import.meta.env.VITE_APPCHECK_DEBUG_TOKEN) {
+// Enable debug token strictly for local development only
+if (typeof window !== 'undefined' && import.meta.env.DEV && import.meta.env.VITE_APPCHECK_DEBUG_TOKEN) {
   // @ts-expect-error FIREBASE_APPCHECK_DEBUG_TOKEN exists on window in dev
   window.FIREBASE_APPCHECK_DEBUG_TOKEN =
     import.meta.env.VITE_APPCHECK_DEBUG_TOKEN === 'true'
@@ -36,12 +36,11 @@ if (typeof window !== 'undefined' && import.meta.env.VITE_APPCHECK_DEBUG_TOKEN) 
 
 export const app = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
 
-// Initialize App Check immediately after app initialization (before auth, db, and ai)
-// DEV mode: use debug token from .env.local  |  PROD mode: use reCAPTCHA v3
+// Initialize App Check: only in local dev when debug token exists, or in prod if valid reCAPTCHA key provided
 if (typeof window !== 'undefined') {
   try {
-    if (import.meta.env.VITE_APPCHECK_DEBUG_TOKEN) {
-      // Development: Firebase SDK debug-token flow
+    if (import.meta.env.DEV && import.meta.env.VITE_APPCHECK_DEBUG_TOKEN) {
+      // Local development debug attestation
       initializeAppCheck(app, {
         provider: new CustomProvider({
           getToken: () =>
@@ -52,10 +51,9 @@ if (typeof window !== 'undefined') {
         }),
         isTokenAutoRefreshEnabled: true,
       });
-    } else if (import.meta.env.VITE_RECAPTCHA_V3_SITE_KEY) {
-      // Production: reCAPTCHA v3 provider for live site
+    } else if (import.meta.env.PROD && import.meta.env.VITE_RECAPTCHA_ENTERPRISE_SITE_KEY) {
       initializeAppCheck(app, {
-        provider: new ReCaptchaV3Provider(import.meta.env.VITE_RECAPTCHA_V3_SITE_KEY),
+        provider: new ReCaptchaEnterpriseProvider(import.meta.env.VITE_RECAPTCHA_ENTERPRISE_SITE_KEY),
         isTokenAutoRefreshEnabled: true,
       });
     }
