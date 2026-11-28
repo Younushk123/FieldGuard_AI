@@ -12,7 +12,7 @@ import { subscribeInspections } from './features/data/api.ts';
 import type { InspectionDoc } from './features/data/types.ts';
 import { useAuth } from './features/auth/useAuth';
 import { subscribeActions } from './features/data/api.ts';
-import { isWorkspace, type Workspace } from './features/data/sites.ts';
+import { isWorkspace, inspectionMatchesWorkspace, WORKSPACE_SITE_NAMES, type Workspace } from './features/data/sites.ts';
 
 type Tab = 'dashboard' | 'capture' | 'history' | 'review' | 'actions' | 'analysis' | 'settings';
 
@@ -68,10 +68,9 @@ export const App: React.FC = () => {
   const [openActionCount, setOpenActionCount] = useState<number | null>(null);
   const [actionCountError, setActionCountError] = useState<string | null>(null);
   const [showAuditDoc, setShowAuditDoc] = useState(false);
-  const [latestInspection, setLatestInspection] = useState<InspectionDoc | null>(null);
+  const [userInspections, setUserInspections] = useState<InspectionDoc[]>([]);
   const { user, loading } = useAuth();
   const online = useOnline();
-
 
 useEffect(() => {
   setOpenActionCount(null);
@@ -93,19 +92,25 @@ useEffect(() => {
 
 useEffect(() => {
   if (!user) {
-    setLatestInspection(null);
+    setUserInspections([]);
     return;
   }
 
   return subscribeInspections(
     user.uid,
-    (list) => setLatestInspection(list[0] ?? null),
+    (list) => setUserInspections(list),
     (error) => {
-      setLatestInspection(null);
-      console.error('Failed to load latest inspection', error);
+      setUserInspections([]);
+      console.error('Failed to load user inspections', error);
     }
   );
 }, [user]);
+
+// Pick the latest inspection for the currently selected workspace / plant
+const latestInspection = React.useMemo(() => {
+  const matches = userInspections.filter((item) => inspectionMatchesWorkspace(item, workspace));
+  return matches[0] ?? null;
+}, [userInspections, workspace]);
 
 
   useEffect(() => {
@@ -503,8 +508,8 @@ useEffect(() => {
             latestInspection
               ? {
                   reportId: `INS-${latestInspection.id.slice(0, 4).toUpperCase()}`,
-                  facility: workspace,
-                  location: 'Logged Inspection Area',
+                  facility: latestInspection.site || WORKSPACE_SITE_NAMES[workspace] || workspace,
+                  location: latestInspection.location || 'Logged Inspection Area',
                   timestamp: latestInspection.createdAt?.toDate
                     ? latestInspection.createdAt.toDate().toLocaleString('en-US', {
                         weekday: 'short',
