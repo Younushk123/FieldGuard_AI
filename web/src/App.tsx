@@ -16,7 +16,7 @@ import {
   subscribeActions,
   subscribeCustomSites,
 } from './features/data/api.ts';
-import { isWorkspace, inspectionMatchesWorkspace, WORKSPACE_SITE_NAMES, type SiteSelection, type Workspace } from './features/data/sites.ts';
+import { isWorkspace, inspectionMatchesWorkspace, WORKSPACE_SITE_NAMES, type SiteSelection } from './features/data/sites.ts';
 
 type Tab = 'dashboard' | 'capture' | 'history' | 'review' | 'actions' | 'analysis' | 'settings';
 
