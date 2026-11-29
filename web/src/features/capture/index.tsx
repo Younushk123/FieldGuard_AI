@@ -28,7 +28,8 @@ export const CaptureView: React.FC<{
   initialSite?: string;
   customSites?: string[];
   onAddSite?: (name: string) => void | Promise<void>;
-}> = ({ initialSite, customSites = [], onAddSite }) => {
+  onSaved?: () => void;
+}> = ({ initialSite, customSites = [], onAddSite, onSaved }) => {
   const { profile } = useAuth();
   const teamId = profile?.teamId || null;
   const [report, setReport] = useState('');
@@ -135,6 +136,8 @@ export const CaptureView: React.FC<{
     try {
       await saveInspection(report.trim(), result, site, location, teamId);
       setSaveState('saved');
+      // After saving, the parent can take the user to the History page.
+      onSaved?.();
     } catch (e) {
       setSaveState('idle');
       setError(e instanceof Error ? e.message : String(e));
