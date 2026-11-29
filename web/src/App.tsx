@@ -76,6 +76,7 @@ export const App: React.FC = () => {
   const [userInspections, setUserInspections] = useState<InspectionDoc[]>([]);
   const [sidebarOpen, setSidebarOpen] = useState(() => window.innerWidth > 800);
   const [isMobileSidebar, setIsMobileSidebar] = useState(() => window.innerWidth <= 800);
+  const [captureKey, setCaptureKey] = useState(0);
   const { user, loading, profile } = useAuth();
   const teamId = profile?.teamId || null;
   const online = useOnline();
@@ -548,7 +549,7 @@ const latestInspection = React.useMemo(() => {
             {/* + New Inspection (Mint Green Button Exact from PDF) */}
             <button
               type="button"
-              onClick={() => handleTabChange('capture')}
+              onClick={() => { setCaptureKey((k) => k + 1); handleTabChange('capture'); }}
               aria-label="New Inspection"
               title="New Inspection"
               className="h-8 sm:h-auto px-2.5 sm:px-3 lg:px-4 shrink-0 py-1.5 rounded-xl bg-[#00DF89] hover:bg-[#00C476] text-[#071311] font-bold text-xs flex items-center justify-center gap-1.5 transition shadow-sm cursor-pointer"
@@ -584,6 +585,8 @@ const latestInspection = React.useMemo(() => {
           {activeTab === 'dashboard' && <DashboardView workspace={workspace} onNavigate={handleTabChange} />}
           {activeTab === 'capture' && (
             <CaptureView
+              key={captureKey}
+              onSaved={() => setTimeout(() => handleTabChange('history'), 800)}
               initialSite={workspace}
               customSites={customSites}
               onAddSite={(name) => {
